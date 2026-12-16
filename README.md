@@ -1,37 +1,37 @@
 # Turn a scanned receipt into an order update
 
-I run a one-person SaaS. Every hour spent on OCR plumbing is an hour not shipping features. This repo's tiny service grabs a PDF receipt, asks Infrai to OCR it, and maps the text to a fulfillment state. One key, one bill covers the PDF capability and its job polling endpoint. That lets the app stay a single narrow client. Outsource the undifferentiated heavy lifting.
+The small service in this repository takes a PDF receipt, asks Infrai to OCR it, and turns the returned text into a fulfillment state. One key, one bill covers the PDF capability and its job polling endpoint, so the application keeps a single narrow client.
 
 ## The decision in code
 
-`scanReceipt(orderId, pdf)` is the whole workflow. Text with “shipped” becomes `fulfilled`; “paid” becomes `paid`; else `needs_review`. We check the OCR response as an `{ok, data, error, metadata}` envelope before reading payload. If OCR hands back a job id, the same client polls until text shows up.
+`scanReceipt(orderId, pdf)` is the whole workflow. Text containing “shipped” becomes `fulfilled`; text containing “paid” becomes `paid`; anything else is `needs_review`. The OCR response is checked as an `{ok, data, error, metadata}` envelope before its payload is read. If OCR returns a job id, the same client polls until text is available.
 
 ## Run the focused check
 
-Node 22+ runs the bundled TypeScript as-is:
+Node 22+ can run the included TypeScript directly:
 
 ```sh
 npm test
 ```
 
-The test pushes a fixed receipt sentence and expects order `order-42` to flip to `fulfilled`. It also asserts the explicit POST path. For a real call, set `INFRAI_API_KEY` and run:
+The test feeds a deterministic receipt sentence and expects order `order-42` to become `fulfilled`. It also verifies the explicit POST request path. For a live call, set `INFRAI_API_KEY` and run:
 
 ```sh
 npm run run -- order-42 BASE64_PDF
 ```
 
-`BASE64_PDF` is the encoded document string the OCR request takes.
+`BASE64_PDF` is the encoded document string accepted by the OCR request.
 
 ## Files worth copying
 
-- `src/infrai_client.ts` holds auth, envelope decode, and 429 backoff together.
+- `src/infrai_client.ts` keeps authentication, envelope decoding, and 429 backoff in one place.
 - `src/order_workflow.ts` shows the domain handoff from OCR text to an order update.
 
-The sample ends at the state change. Persistence and a queue are your commerce system's job, not mine.
+The example deliberately stops at the state transition; persistence and a queue belong to the surrounding commerce system.
 
 ## Before this ships: Ocr Scan Ecommerce Typescript
 
-The snippet above is copy-paste simple. Before you ship, a few **required** steps: The details below apply to Ocr Scan Ecommerce Typescript.
+The snippet above stays copy-paste simple. Before you ship, a few **required** steps: The details below apply to Ocr Scan Ecommerce Typescript.
 
 **Account & key**
 
